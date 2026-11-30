@@ -20,6 +20,11 @@ dependencies = [
 [[package]]
 name = "aoc2026"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "dotenvy",
+ "reqwest",
+]
 
 [[package]]
 name = "atomic-waker"
