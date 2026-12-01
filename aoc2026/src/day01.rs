@@ -1,11 +1,9 @@
 use crate::utils::{get_example, get_input};
-use itertools::Itertools;
-use std::collections::HashMap;
 use std::time::Instant;
 
 fn solve(input: String) -> anyhow::Result<String> {
     let mut ids: Vec<i64> = input.lines().map(|s| s.parse().unwrap()).collect();
-    ids.sort();
+    ids.sort_unstable();
     let mut top_3 = [(0, 0), (0, 0), (0, 0), (0, 0)];
     for chunk in ids.chunk_by(|a, b| a == b) {
         top_3[3] = (chunk.len(), *chunk.first().unwrap());
