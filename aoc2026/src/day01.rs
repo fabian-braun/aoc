@@ -1,25 +1,19 @@
 use crate::utils::{get_example, get_input};
+use itertools::Itertools;
 use std::collections::HashMap;
 use std::time::Instant;
-use itertools::Itertools;
 
 fn solve(input: String) -> anyhow::Result<String> {
-    let ids: HashMap<String, usize> = input.lines().fold(HashMap::default(), |mut acc, x| {
-        let cnt = acc.entry(x.to_string()).or_default();
-        *cnt += 1;
-        acc
-    });
-    let result: i64 = ids
-        .into_iter()
-        .map(|(k, v)| (v, k))
-        .sorted()
-        // .rev()
-        .take(3)
-        .map(|(_v, k)| k.parse::<i64>().unwrap())
-        .fold(1, |acc, x| acc * x);
+    let mut ids: Vec<i64> = input.lines().map(|s| s.parse().unwrap()).collect();
+    ids.sort();
+    let mut top_3 = [(0, 0), (0, 0), (0, 0), (0, 0)];
+    for chunk in ids.chunk_by(|a, b| a == b) {
+        top_3[3] = (chunk.len(), *chunk.first().unwrap());
+        top_3.sort_unstable();
+        top_3.reverse();
+    }
 
-
-
+    let result: i64 = top_3[0].1 * top_3[1].1 * top_3[2].1;
     Ok(result.to_string())
 }
 
