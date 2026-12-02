@@ -1,10 +1,9 @@
 use crate::utils::{get_example, get_input};
 use itertools::Itertools;
+use std::collections::HashMap;
 use std::time::Instant;
 
 const fn distances() -> [u64; 14642] {
-    // xxxxxxXXXXXX
-    // roygbvroygbv
     let mut dist = [0_u64; 14642];
     let r = b'r' as usize;
     let o = b'o' as usize;
@@ -36,12 +35,25 @@ const D: [u64; 14642] = distances();
 
 fn solve(input: String) -> anyhow::Result<String> {
     // we can map each char-pair in the input to a distance
-    let mut result = 0;
-    let input = format!("r{input}");
-    for (a, b) in input.chars().tuple_windows() {
-        result += D[(a as u8) as usize * 7 + (b as u8) as usize]
+    let mut input: HashMap<usize, usize> = input.chars().map(|c| c as usize).counts();
+    let mut curr = b'r' as usize;
+    let mut total_d = 0;
+    while !input.is_empty() {
+        let (max_d, &next) = input
+            .keys()
+            .map(|next| (D[curr * 7 + next], next))
+            .max()
+            .unwrap();
+        total_d += max_d;
+        if input[&next] < 2 {
+            input.remove(&next);
+        } else {
+            *(input.get_mut(&next).unwrap()) -= 1;
+        }
+        curr = next;
     }
-    Ok(result.to_string())
+
+    Ok(total_d.to_string())
 }
 
 pub(crate) fn run() {
