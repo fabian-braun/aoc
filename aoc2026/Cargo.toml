@@ -9,3 +9,5 @@ dotenvy = { workspace = true }
 reqwest = { workspace = true }
 itertools = { workspace = true }
 ndarray = {workspace = true}
+
+day_macro = { path = "../day_macro" }

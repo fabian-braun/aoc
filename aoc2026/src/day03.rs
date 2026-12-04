@@ -6,7 +6,7 @@ fn solve(input: String) -> anyhow::Result<String> {
     let y_len = input.lines().count();
     let x_len = input.lines().next().unwrap().len();
     let m = input.as_bytes();
-    let a = ArrayView::from_shape((y_len, x_len).strides((x_len + 1, 1)), &m)?;
+    let a = ArrayView::from_shape((y_len, x_len).strides((x_len + 1, 1)), m)?;
     let mut candidates = Vec::new();
     for y in 0..y_len {
         for x in 0..x_len {

@@ -31,7 +31,7 @@ const fn distances() -> [u64; 14642] {
     dist
 }
 
-const D: [u64; 14642] = distances();
+static D: [u64; 14642] = distances();
 
 fn solve(input: String) -> anyhow::Result<String> {
     // we can map each char-pair in the input to a distance

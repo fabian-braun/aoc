@@ -41,13 +41,13 @@ fn download_example(day: usize) {
         if let Some(first_line) = line.strip_prefix("<pre><code>") {
             example_started = true;
             example.push_str(first_line);
-            example.push_str("\n");
+            example.push('\n');
         } else if let Some(last_line) = line.strip_suffix("</code></pre>") {
             example.push_str(last_line);
             break;
         } else if example_started {
             example.push_str(line);
-            example.push_str("\n");
+            example.push('\n');
         }
     }
     let mut out = File::create(example_file_name(day)).expect("failed to create file");

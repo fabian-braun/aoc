@@ -22,6 +22,7 @@ name = "aoc2026"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "day_macro",
  "dotenvy",
  "itertools",
  "ndarray",
@@ -180,6 +181,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "day_macro"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
