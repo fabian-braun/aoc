@@ -20,13 +20,11 @@ fn solve(input: String) -> anyhow::Result<String> {
     let mut cur = 50;
     for mut d in delta {
         cnt_0 += d.abs() / 100;
-        d = d % 100;
+        d %= 100;
 
         let tgt = cur + d;
-        if tgt <= 0 && cur != 0 {
-            cnt_0 += 1;
-        } else if tgt >= 100 && cur != 0 {
-            cnt_0 += 1;
+        if cur != 0 && (tgt <= 0 || tgt >= 100) {
+                cnt_0 += 1;
         }
         cur += d;
         cur += 1000;

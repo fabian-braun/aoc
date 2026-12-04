@@ -1,2 +1,17 @@
 [tools]
 "aqua:tamasfe/taplo" = "0.10.0"
+
+[tasks.fmt]
+run = "cargo fmt --workspace"
+
+[tasks.lint]
+run = "cargo clippy --workspace"
+
+[tasks.solve]
+usage = '''
+arg "<day>" help="day"
+'''
+run = '''
+#!/usr/bin/env bash
+cargo run -p aoc2026 ${usage_day?}
+'''
