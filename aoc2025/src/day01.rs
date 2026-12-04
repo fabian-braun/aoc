@@ -1,5 +1,5 @@
-use std::time::Instant;
 use crate::utils::{get_example, get_input};
+use std::time::Instant;
 
 fn solve(input: String) -> anyhow::Result<String> {
     let delta: Vec<i64> = input
@@ -50,6 +50,12 @@ pub(crate) fn run() {
 }
 
 fn day() -> usize {
-    let digits: String = file!().split("day").last().unwrap().chars().take(2).collect();
+    let digits: String = file!()
+        .split("day")
+        .last()
+        .unwrap()
+        .chars()
+        .take(2)
+        .collect();
     digits.parse().unwrap()
 }
