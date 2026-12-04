@@ -13,5 +13,5 @@ arg "<day>" help="day"
 '''
 run = '''
 #!/usr/bin/env bash
-cargo run -p aoc2026 ${usage_day?}
+cargo run --release -p aoc2026 ${usage_day?}
 '''

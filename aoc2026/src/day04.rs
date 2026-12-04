@@ -24,8 +24,8 @@ fn solve_single(input: &str) -> usize {
         }
         let mut all_match = true;
         let mut i = end;
-        while i <= input.len() - end {
-            if !matches(&mask, &input[i..(i + end)]) {
+        while i <= input.len() {
+            if !matches(&mask, &input[i..(i + end).min(input.len())]) {
                 all_match = false;
                 break;
             }
@@ -40,16 +40,17 @@ fn solve_single(input: &str) -> usize {
 }
 
 fn solve(input: String) -> anyhow::Result<String> {
-    let result: usize = input.lines().map(|line| solve_single(&line)).sum::<usize>();
+    let input = input.replace('\n', "");
+    let result: usize = solve_single(&input);
     Ok(result.to_string())
 }
 
 fn matches(mask: &[u8], slice: &[u8]) -> bool {
-    println!(
-        "matches? {:?}, {:?}",
-        String::from_utf8(mask.to_vec()).unwrap(),
-        String::from_utf8(slice.to_vec()).unwrap()
-    );
+    // println!(
+    //     "matches? {:?}, {:?}",
+    //     String::from_utf8(mask.to_vec()).unwrap(),
+    //     String::from_utf8(slice.to_vec()).unwrap()
+    // );
     for i in 0..(mask.len().min(slice.len())) {
         if slice[i] != b'?' && slice[i] != mask[i] {
             return false;
