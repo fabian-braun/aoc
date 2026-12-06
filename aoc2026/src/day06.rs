@@ -9,16 +9,15 @@ use std::{
 
 fn solve(input: String) -> anyhow::Result<String> {
     let mut g: HashMap<u64, HashSet<u64>> = HashMap::new();
-    input.lines().for_each(|line| {
+    for line in input.lines() {
         let (node, neighs) = line.split_once('-').unwrap();
-        let neighs: HashSet<u64> = neighs.split(',').map(|s| s.parse().unwrap()).collect();
-        let entry = g.entry(node.parse().unwrap()).or_default();
-        entry.extend(neighs.clone());
-        for neigh in neighs {
-            let entry = g.entry(neigh).or_default();
-            entry.insert(node.parse().unwrap());
+        let node: u64 = node.parse()?;
+        for neigh in neighs.split(',') {
+            let neigh: u64 = neigh.parse()?;
+            g.entry(node).or_default().insert(neigh);
+            g.entry(neigh).or_default().insert(node);
         }
-    });
+    }
     eprintln!("node cnt: {:?}", g.len());
     let dim: usize = g.len().isqrt();
     let mut grid: Array2<u64> = Array2::zeros((dim, dim));
@@ -28,13 +27,11 @@ fn solve(input: String) -> anyhow::Result<String> {
     inserted.insert(corner);
 
     grid[(0, 0)] = corner;
-    neighs
-        .iter()
-        .zip([(1_usize, 0_usize), (0_usize, 1_usize)].into_iter())
-        .for_each(|(neigh, pos)| {
-            grid[pos] = *neigh;
-            inserted.insert(*neigh);
-        });
+    let (a, b): (u64, u64) = neighs.iter().copied().collect_tuple().unwrap();
+    grid[(0, 1)] = a;
+    grid[(1, 0)] = b;
+    inserted.insert(a);
+    inserted.insert(b);
 
     for y in 0..dim - 1 {
         for x in 1..dim {
