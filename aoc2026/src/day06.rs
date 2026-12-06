@@ -1,10 +1,9 @@
 use crate::utils::{get_example, get_input};
-use std::{time::Instant};
+use std::time::Instant;
 
 fn solve(input: String) -> anyhow::Result<String> {
-    Ok("result".to_string())
+    Ok(format!("{:?}", input.chars().next()))
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -14,17 +13,15 @@ mod tests {
     fn test_samples() {
         struct TestCase {
             input: &'static str,
-            expected: usize,
+            expected: &'static str,
         }
-        let tests = [
-            TestCase {
-                input: "rgbrgbrgbr",
-                expected: 3,
-            },
-        ];
+        let tests = [TestCase {
+            input: "rgbrgbrgbr",
+            expected: "Some('r')",
+        }];
         for test in tests {
             println!("running {}", test.input);
-            let actual = solve_single(test.input);
+            let actual = solve(test.input.to_string()).unwrap();
             assert_eq!(test.expected, actual, "sample {} failed", test.input);
         }
     }

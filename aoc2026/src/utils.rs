@@ -22,16 +22,20 @@ pub fn get_input(day: usize) -> String {
     read_to_string(file_name).unwrap()
 }
 
+fn data_dir() -> String {
+    format!("{}/../data/{YEAR}", env!("CARGO_MANIFEST_DIR"))
+}
+
 fn input_file_name(day: usize) -> String {
-    format!("data/{YEAR}/day{day:02}.input.txt")
+    format!("{}/day{day:02}.input.txt", data_dir())
 }
 
 fn example_file_name(day: usize) -> String {
-    format!("data/{YEAR}/day{day:02}.example.txt")
+    format!("{}/day{day:02}.example.txt", data_dir())
 }
 
 fn download_example(day: usize) {
-    _ = create_dir_all(format!("data/{YEAR}"));
+    _ = create_dir_all(data_dir());
     let resp = reqwest::blocking::get(format!("https://adventofcode.com/{YEAR}/day/{day}"))
         .expect("request failed");
     let body = resp.text().expect("body invalid");
@@ -55,7 +59,7 @@ fn download_example(day: usize) {
 }
 
 fn download_input(day: usize) {
-    _ = create_dir_all(format!("data/{YEAR}"));
+    _ = create_dir_all(data_dir());
     _ = dotenv().unwrap();
     let session_cookie = env::var("AOC_SESSION_TOKEN").unwrap().to_string();
     let mut request_headers = HeaderMap::new();
