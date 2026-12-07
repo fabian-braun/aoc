@@ -1,28 +1,25 @@
-use anyhow::{Error, anyhow, bail};
+use itertools::{Either, Itertools};
 
 use crate::utils::{get_example, get_input};
-use std::{collections::HashMap, time::Instant};
-
-#[derive(Debug, Clone, PartialEq, PartialOrd)]
-enum Hint {
-    Rel((String, (i64, i64))),
-    Bet((String, String)),
-}
+use std::{
+    collections::{HashMap, HashSet},
+    time::Instant,
+};
 
 fn solve(input: String) -> anyhow::Result<String> {
-    let mut knowledge: HashMap<String, (i64, i64)> = HashMap::new();
-    let mut hints: HashMap<String, Vec<Hint>> = HashMap::new();
+    let mut known: HashMap<String, (i64, i64)> = HashMap::new();
+    let mut rel: HashMap<String, Vec<(i64, i64, String)>> = HashMap::new();
+    let mut between: HashSet<Vec<String>> = HashSet::new();
     for line in input.lines() {
         let (loc, hint) = line.split_once(' ').unwrap();
         if let Some(pos) = hint.strip_prefix("is at ") {
             let (y, x) = pos.split_once(',').unwrap();
             let y: i64 = y.parse()?;
             let x: i64 = x.parse()?;
-            knowledge.insert(loc.to_string(), (y, x));
+            known.insert(loc.to_string(), (y, x));
         } else if let Some(neighs) = hint.strip_prefix("is between ") {
             let (a, b) = neighs.split_once(" and ").unwrap();
-            let hint = Hint::Bet((a.to_string(), b.to_string()));
-            hints.entry(loc.to_string()).or_default().push(hint);
+            between.insert(vec![a.to_string(), loc.to_string(), b.to_string()]);
         } else {
             let (delta, neigh) = hint
                 .strip_prefix("is ")
@@ -32,40 +29,78 @@ fn solve(input: String) -> anyhow::Result<String> {
             let (dy, dx) = delta.split_once(',').unwrap();
             let dy: i64 = dy.parse()?;
             let dx: i64 = dx.parse()?;
-            let hint = Hint::Rel((neigh.to_string(), (dy, dx)));
-            hints.entry(loc.to_string()).or_default().push(hint);
+            rel.entry(loc.to_string())
+                .or_default()
+                .push((-dy, -dx, neigh.to_string()));
+            rel.entry(neigh.to_string())
+                .or_default()
+                .push((dy, dx, loc.to_string()));
         };
     }
-
-    Ok(format!("{:?}", find_pos("SHOVEL".to_string(), &mut knowledge, &mut hints)))
-}
-
-fn find_pos(
-    elem: String,
-    knowledge: &mut HashMap<String, (i64, i64)>,
-    hints: &mut HashMap<String, Vec<Hint>>,
-) -> (i64, i64) {
-    if let Some(&x) = knowledge.get(&elem) {
-        return x;
-    }
-    if let Some(hint) = hints.entry(elem.clone()).or_default().pop() {
-        match hint {
-            Hint::Rel((s, delta)) => {
-                let pos_s = find_pos(s.clone(), knowledge, hints);
-                let pos_elem = (pos_s.0 + delta.0, pos_s.1 + delta.1);
-                knowledge.insert(elem, pos_elem);
-                return pos_elem;
-            }
-            Hint::Bet((a, b)) => {
-                let pos_a = find_pos(a.clone(), knowledge, hints);
-                let pos_b = find_pos(b.clone(), knowledge, hints);
-                let pos = (pos_a.0.midpoint(pos_b.0), pos_a.1.midpoint(pos_b.1));
-                knowledge.insert(elem.clone(), pos);
-                return pos;
-            }
+    for [b1, b2] in between.iter().array_combinations() {
+        if b1.iter().filter(|x| b2.contains(x)).count() > 1 {
+            let mut all = vec![
+                Either::Left(b1[0].clone()),
+                Either::Right(b1[1].clone()), // midpoint
+                Either::Left(b1[2].clone()),
+                Either::Left(b2[0].clone()),
+                Either::Right(b2[1].clone()), // midpoint
+                Either::Left(b2[2].clone()),
+            ];
+            let counts = all.clone().into_iter().counts();
+            all.retain(|elem| counts[elem] < 2);
+            assert_eq!(all.len(), 2);
+            let a: String = all.pop().unwrap().into_inner();
+            let b: String = all.pop().unwrap().into_inner();
+            rel.entry(a.clone()).or_default().push((0, 0, b.clone()));
+            rel.entry(b).or_default().push((0, 0, a));
         }
     }
-    panic!("should not happen");
+    let mut last_discovered = known.clone();
+    while !last_discovered.is_empty() {
+        let mut curr_discovered = HashMap::new();
+        for (k, (k_y, k_x)) in &last_discovered {
+            let empty = vec![];
+            let neighs = rel.get(k).unwrap_or(&empty);
+            for (dy, dx, tgt) in neighs {
+                if !known.contains_key(tgt) {
+                    known.insert(tgt.clone(), (k_y + dy, k_x + dx));
+                    curr_discovered.insert(tgt.clone(), (k_y + dy, k_x + dx));
+                }
+            }
+            for triple in &between {
+                if triple.iter().filter(|&x| known.contains_key(x)).count() == 2 {
+                    let (lo, mi, hi) = triple
+                        .iter()
+                        .map(|x| known.get(x).cloned())
+                        .collect_tuple()
+                        .unwrap();
+                    if lo.is_none() {
+                        let mi = mi.unwrap();
+                        let hi = hi.unwrap();
+                        let lo = (mi.0 - (hi.0 - mi.0), mi.1 - (hi.1 - mi.1));
+                        known.insert(triple[0].clone(), lo);
+                        curr_discovered.insert(triple[0].clone(), lo);
+                    } else if mi.is_none() {
+                        let lo = lo.unwrap();
+                        let hi = hi.unwrap();
+                        let mi = (hi.0.midpoint(lo.0), hi.1.midpoint(lo.1));
+                        known.insert(triple[1].clone(), mi);
+                        curr_discovered.insert(triple[1].clone(), mi);
+                    } else if hi.is_none() {
+                        let lo = lo.unwrap();
+                        let mi = mi.unwrap();
+                        let hi = (mi.0 + (mi.0 - lo.0), mi.1 + (mi.1 - lo.1));
+                        known.insert(triple[2].clone(), hi);
+                        curr_discovered.insert(triple[2].clone(), hi);
+                    }
+                }
+            }
+        }
+        last_discovered = curr_discovered;
+    }
+
+    Ok(format!("{:?}", known.get("X")))
 }
 
 #[cfg(test)]
