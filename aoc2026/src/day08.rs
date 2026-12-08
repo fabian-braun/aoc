@@ -5,27 +5,51 @@ use std::time::Instant;
 
 fn solve(input: String) -> anyhow::Result<String> {
     let (l1, l2, l3) = input.lines().collect_tuple().unwrap();
-    let seed = l1.split_once(": ").unwrap().1;
+    let seed = l1.split_once(": ").unwrap().1.as_bytes();
     let start_incl: usize = l2.split_once(": ").unwrap().1.parse()?;
+    let start_incl = start_incl + 100000000000000;
     let char_cnt: usize = l3.split_once(": ").unwrap().1.parse()?;
-    let mut arena = seed.as_bytes().to_vec();
-    let mut n = 0;
-    while arena.len() < start_incl + char_cnt {
-        let mut to_append: Vec<u8> = arena[n..n + n + 1].to_vec();
-        to_append.reverse();
-        arena.append(&mut to_append);
-        println!("{}", str::from_utf8(&arena).unwrap());
-        n += 1;
+
+    let mut pw = vec![];
+    for mut idx in start_incl..start_incl + char_cnt {
+        while idx > seed.len() {
+            let step = idx_to_step(idx - seed.len());
+            let idx_next = step_to_idx(step);
+            idx = step + idx_next - (idx - seed.len());
+        }
+        pw.push(seed[idx - 1]);
     }
-    Ok(format!(
-        "{:?}",
-        str::from_utf8(&arena[start_incl-1..start_incl-1 + char_cnt].to_vec())
-    ))
+    Ok(format!("{:?}", str::from_utf8(&pw)))
 }
+
+fn idx_to_step(i: usize) -> usize {
+    let i = i as f64;
+    ((2.0 * i + 0.25).sqrt() - 0.5).ceil() as usize
+}
+fn step_to_idx(step: usize) -> usize {
+    step * (step + 1) / 2
+}
+// let curr_len = index - seed len
+// gives us the part that grows like
+// (1,1+2=3,3+3=6,6+4=10,10+5=15,15+6=21,21+7=28) (inc incs by 1 every turn)
+// (1,    2,    3,     4,      5,      )
+// gaussian series
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_idx_to_step() {
+        for i in 1..62 {
+            println!(
+                "{} -> {} -> {}",
+                i,
+                idx_to_step(i),
+                step_to_idx(idx_to_step(i))
+            );
+        }
+    }
 
     #[test]
     fn test_samples() {
