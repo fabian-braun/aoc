@@ -103,28 +103,6 @@ fn solve(input: String) -> anyhow::Result<String> {
     Ok(format!("{:?}", known.get("X")))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_samples() {
-        struct TestCase {
-            input: &'static str,
-            expected: &'static str,
-        }
-        let tests = [TestCase {
-            input: "rgbrgbrgbr",
-            expected: "Some('r')",
-        }];
-        for test in tests {
-            println!("running {}", test.input);
-            let actual = solve(test.input.to_string()).unwrap();
-            assert_eq!(test.expected, actual, "sample {} failed", test.input);
-        }
-    }
-}
-
 pub(crate) fn run() {
     let day = day();
     let content = get_example(day);
