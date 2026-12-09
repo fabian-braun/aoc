@@ -28,7 +28,7 @@ fn solve(input: String) -> anyhow::Result<String> {
     let connects_bottom = ['|', 'F', '7'];
     let mut i = 0;
     println!("input\n{}", grid);
-    while !unknown.is_empty() && i < 20000 {
+    while !unknown.is_empty() && i < 200 {
         for y in 1..col_count {
             for x in 1..row_count {
                 match grid[(y, x)] {
@@ -43,7 +43,7 @@ fn solve(input: String) -> anyhow::Result<String> {
                             right_unknown.retain(|x| !connects_left.contains(x));
                         }
                         if let Some(bottom_unknown) = unknown.get_mut(&(y + 1, x)) {
-                            bottom_unknown.retain(|x| connects_bottom.contains(x));
+                            bottom_unknown.retain(|x| connects_top.contains(x));
                         }
                     }
                     '-' => {
