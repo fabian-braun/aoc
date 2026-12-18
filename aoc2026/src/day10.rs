@@ -37,6 +37,13 @@ fn solve(input: String) -> anyhow::Result<String> {
                 _ => {}
             }
         }
+        let mut src_tgt = vec![];
+        for (src, tgt) in srcs.iter().cartesian_product(tgts.iter()) {
+            let sp = shortest_path(*src, *tgt, &grid);
+            if sp.len() > 0 {
+                src_tgt.push((src, tgt));
+            }
+        }
         let mut sum = 0;
         for (src, tgt) in srcs.iter().cartesian_product(tgts.iter()) {
             let sp = shortest_path(*src, *tgt, &grid);
@@ -94,6 +101,78 @@ fn shortest_path(
     while tgt != from {
         tgt = visited[&tgt];
         path.push(tgt);
+    }
+    path.reverse();
+    println!(
+        "found SP of ln {} after exploring {} nodes",
+        path.len(),
+        cnt
+    );
+    path
+}
+
+type State = Vec<(usize, usize)>;
+
+fn cost(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
+    let total_abs_diff: usize = from
+        .iter()
+        .zip(targets.iter())
+        .map(|(from, tgt)| from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1))
+        .sum();
+    usize::MAX - total_abs_diff
+}
+
+fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State> {
+    let mut visited: HashMap<State, State> = HashMap::new();
+    let mut next: BinaryHeap<(usize, State)> = BinaryHeap::new();
+    next.push((cost(&srcs, &tgts), srcs.clone()));
+    visited.insert(srcs.clone(), srcs.clone());
+    let mut cnt = 0;
+    while let Some((_, node)) = next.pop() {
+        let node: State = node.clone();
+        cnt += 1;
+        if tgts == node {
+            break;
+        }
+        let mut neighs: Vec<State> = vec![];
+
+        for dir in [
+            (-1_i64, 0_i64),
+            (1_i64, 0_i64),
+            (0_i64, -1_i64),
+            (0_i64, 1_i64),
+        ] {
+            let mut n = node.clone();
+            for i in 0..node.len() {
+                let pos = n[i];
+                let y = pos.0 as i64;
+                let x = pos.1 as i64;
+                let y_new = y + dir.0;
+                let x_new = x + dir.1;
+                let pos_new = (y_new as usize, x_new as usize);
+                n[i] = if ['.', 'S', '@'].contains(&grid[pos_new]) && !['@'].contains(&grid[pos]) {
+                    pos_new
+                } else {
+                    pos
+                };
+            }
+            neighs.push(n);
+        }
+
+        for n in neighs {
+            if !visited.contains_key(&n) {
+                next.push((cost(&n, &tgts), n.clone()));
+                visited.insert(n, node.clone());
+            }
+        }
+    }
+    if !visited.contains_key(&tgts) {
+        return vec![];
+    }
+    let mut path = vec![tgts.clone()];
+    while tgts != srcs {
+        tgts = visited.remove(&tgts).unwrap();
+        path.push(tgts.clone());
     }
     path.reverse();
     println!(
