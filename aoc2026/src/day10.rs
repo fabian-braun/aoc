@@ -4,7 +4,7 @@ use ndarray::Array2;
 use crate::utils::{get_example, get_input};
 use std::{
     cmp::Reverse,
-    collections::{BinaryHeap, HashMap, HashSet},
+    collections::{BinaryHeap, HashMap},
     time::Instant,
     vec,
 };
@@ -26,7 +26,6 @@ fn solve(input: String) -> anyhow::Result<String> {
         }
         let mut srcs: Vec<(usize, usize)> = vec![];
         let mut tgts: Vec<(usize, usize)> = vec![];
-        let mut edges: HashMap<(usize, usize), HashSet<(usize, usize)>> = HashMap::new();
         for (i, c) in grid.indexed_iter() {
             match *c {
                 '@' => {
@@ -35,28 +34,14 @@ fn solve(input: String) -> anyhow::Result<String> {
                 'S' => {
                     tgts.push(i);
                 }
-                '.' => {
-                    for n in [
-                        (i.0 - 1, i.1),
-                        (i.0 + 1, i.1),
-                        (i.0, i.1 - 1),
-                        (i.0, i.1 + 1),
-                    ] {
-                        if ['.', 'S', '@'].contains(&grid[n]) {
-                            edges.entry(i).or_default().insert(n);
-                            edges.entry(n).or_default().insert(i);
-                        }
-                    }
-                }
                 _ => {}
             }
         }
         let mut sum = 0;
         for (src, tgt) in srcs.iter().cartesian_product(tgts.iter()) {
-            let sp = shortest_path(*src, *tgt, &edges);
+            let sp = shortest_path(*src, *tgt, &grid);
             if sp.len() > 0 {
                 sum += sp.len() - 1;
-                println!("sp from {:?}: {:?}", src, sp);
             }
         }
         println!("sum: {}", sum);
@@ -66,10 +51,19 @@ fn solve(input: String) -> anyhow::Result<String> {
     Ok(format!("{:?}", result))
 }
 
+fn neigh(i: (usize, usize)) -> [(usize, usize); 4] {
+    [
+        (i.0 - 1, i.1),
+        (i.0 + 1, i.1),
+        (i.0, i.1 - 1),
+        (i.0, i.1 + 1),
+    ]
+}
+
 fn shortest_path(
     from: (usize, usize),
     mut tgt: (usize, usize),
-    edges: &HashMap<(usize, usize), HashSet<(usize, usize)>>,
+    grid: &Array2<char>,
 ) -> Vec<(usize, usize)> {
     let mut visited: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
     let mut next: BinaryHeap<Reverse<(usize, (usize, usize))>> = BinaryHeap::new();
@@ -79,11 +73,11 @@ fn shortest_path(
         if tgt == node {
             break;
         }
-        if let Some(neighs) = &edges.get(&node) {
-            for neigh in neighs.iter() {
-                if !visited.contains_key(&neigh) {
-                    next.push(Reverse((cost + 1, *neigh)));
-                    visited.insert(*neigh, node);
+        for n in neigh(node) {
+            if ['.', 'S', '@'].contains(&grid[n]) {
+                if !visited.contains_key(&n) {
+                    next.push(Reverse((cost + 1, n)));
+                    visited.insert(n, node);
                 }
             }
         }
