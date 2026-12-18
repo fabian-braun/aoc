@@ -37,19 +37,20 @@ fn solve(input: String) -> anyhow::Result<String> {
                 _ => {}
             }
         }
-        let mut src_tgt = vec![];
-        for (src, tgt) in srcs.iter().cartesian_product(tgts.iter()) {
-            let sp = shortest_path(*src, *tgt, &grid);
+        let mut new_srcs = vec![];
+        let mut new_tgts = vec![];
+        for (src, tgt) in srcs.into_iter().cartesian_product(tgts.into_iter()) {
+            let sp = shortest_path(src, tgt, &grid);
             if sp.len() > 0 {
-                src_tgt.push((src, tgt));
+                new_srcs.push(src);
+                new_tgts.push(tgt);
             }
         }
+
         let mut sum = 0;
-        for (src, tgt) in srcs.iter().cartesian_product(tgts.iter()) {
-            let sp = shortest_path(*src, *tgt, &grid);
-            if sp.len() > 0 {
-                sum += sp.len() - 1;
-            }
+        let sp = shortest_path_n(new_srcs, new_tgts, &grid);
+        if sp.len() > 0 {
+            sum = sp.len() - 1;
         }
         println!("sum: {}", sum);
         result *= sum;
