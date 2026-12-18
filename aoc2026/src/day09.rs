@@ -2,8 +2,7 @@ use itertools::Itertools;
 use ndarray::Array2;
 
 use crate::utils::{get_example, get_input};
-use std::hash::{Hash, Hasher};
-use std::{collections::HashMap, hash::DefaultHasher, time::Instant};
+use std::{collections::HashMap, time::Instant};
 
 fn solve(input: String) -> anyhow::Result<String> {
     let row_count = input.lines().count() + 4;

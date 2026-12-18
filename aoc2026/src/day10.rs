@@ -67,16 +67,21 @@ fn shortest_path(
 ) -> Vec<(usize, usize)> {
     let mut visited: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
     let mut next: BinaryHeap<Reverse<(usize, (usize, usize))>> = BinaryHeap::new();
-    next.push(Reverse((0_usize, from)));
+    next.push(Reverse((
+        from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1),
+        from,
+    )));
     visited.insert(from, from);
-    while let Some(Reverse((cost, node))) = next.pop() {
+    let mut cnt = 0;
+    while let Some(Reverse((_, node))) = next.pop() {
+        cnt += 1;
         if tgt == node {
             break;
         }
         for n in neigh(node) {
             if ['.', 'S', '@'].contains(&grid[n]) {
                 if !visited.contains_key(&n) {
-                    next.push(Reverse((cost + 1, n)));
+                    next.push(Reverse((n.0.abs_diff(tgt.0) + n.1.abs_diff(tgt.1), n)));
                     visited.insert(n, node);
                 }
             }
@@ -91,6 +96,11 @@ fn shortest_path(
         path.push(tgt);
     }
     path.reverse();
+    println!(
+        "found SP of ln {} after exploring {} nodes",
+        path.len(),
+        cnt
+    );
     path
 }
 
@@ -105,8 +115,16 @@ mod tests {
             expected: &'static str,
         }
         let tests = [TestCase {
-            input: "rgbrgbrgbr",
-            expected: "Some('r')",
+            input: "
+###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################
+",
+            expected: "28",
         }];
         for test in tests {
             println!("running {}", test.input);
