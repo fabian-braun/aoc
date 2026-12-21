@@ -6,6 +6,14 @@ use std::{env, io};
 
 const YEAR: usize = 2026;
 
+pub fn get_riddle(day: usize) -> String {
+    let file_name = riddle_file_name(day);
+    if File::open(&file_name).is_err() {
+        download_riddle(day);
+    }
+    read_to_string(file_name).unwrap()
+}
+
 pub fn get_example(day: usize) -> String {
     let file_name = example_file_name(day);
     if File::open(&file_name).is_err() {
@@ -32,6 +40,19 @@ fn input_file_name(day: usize) -> String {
 
 fn example_file_name(day: usize) -> String {
     format!("{}/day{day:02}.example.txt", data_dir())
+}
+
+fn riddle_file_name(day: usize) -> String {
+    format!("{}/day{day:02}.riddle.txt", data_dir())
+}
+
+fn download_riddle(day: usize) {
+    _ = create_dir_all(data_dir());
+    let resp = reqwest::blocking::get(format!("https://adventofcode.com/{YEAR}/day/{day}"))
+        .expect("request failed");
+    let body = resp.text().expect("body invalid");
+    let mut out = File::create(riddle_file_name(day)).expect("failed to create file");
+    io::copy(&mut body.as_bytes(), &mut out).expect("failed to write file");
 }
 
 fn download_example(day: usize) {
