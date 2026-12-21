@@ -56,20 +56,16 @@ fn solve(input: String) -> anyhow::Result<String> {
             srcs[0] = src;
             tgts[0] = tgt;
             let sp = shortest_path(srcs, tgts, &grid);
-            if !sp.is_empty() {
+            if sp.is_some() {
                 new_srcs[i] = src;
                 new_tgts[i] = tgt;
                 i += 1;
             }
         }
 
-        let mut sum = 0;
-        let sp = shortest_path(new_srcs, new_tgts, &grid);
-        if !sp.is_empty() {
-            sum = sp.len() - 1;
+        if let Some(sp) = shortest_path(new_srcs, new_tgts, &grid) {
+            result *= sp;
         }
-        println!("sum: {}", sum);
-        result *= sum;
     }
 
     Ok(format!("{:?}", result))
@@ -80,8 +76,7 @@ const SENTINEL: (usize, usize) = (usize::MAX, usize::MAX);
 const EMPTY_STATE: State = [SENTINEL; 12];
 
 fn h(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
-    from
-        .iter()
+    from.iter()
         .zip(targets.iter())
         .filter(|(from, tgt)| *from != &SENTINEL && *tgt != &SENTINEL)
         .map(|(from, tgt)| from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1))
@@ -89,11 +84,11 @@ fn h(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
         .unwrap()
 }
 
-fn shortest_path(src: State, mut tgt: State, grid: &Array2<char>) -> Vec<State> {
-    let mut came_from: HashMap<State, (State, usize)> = HashMap::new();
+fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
+    let mut best: HashMap<State, usize> = HashMap::new();
     let mut frontier: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
     frontier.push((Reverse(h(&src, &tgt)), (src, 0)));
-    came_from.insert(src, (src, 0));
+    best.insert(src, 0);
     let mut expanded = 0;
     while let Some((_, (node, g))) = frontier.pop() {
         let node: State = node;
@@ -128,30 +123,24 @@ fn shortest_path(src: State, mut tgt: State, grid: &Array2<char>) -> Vec<State> 
 
         for n in neighs {
             // check here if I found a cheaper path to the target...
-            let (pred_best_so_far, g_n_best_so_far) = came_from.entry(n).or_insert_with(|| (node, usize::MAX));
+            let g_n_best_so_far =
+                best.entry(n).or_insert_with(|| usize::MAX);
             let g_n = g + 1;
             if *g_n_best_so_far > g_n {
                 frontier.push((Reverse(g_n + h(&n, &tgt)), (n, g_n)));
-                *pred_best_so_far = n;
                 *g_n_best_so_far = g_n;
             }
         }
     }
-    if !came_from.contains_key(&tgt) {
-        return vec![];
+    if !best.contains_key(&tgt) {
+        return None;
     }
-    let mut path = vec![tgt];
-    while tgt != src {
-        tgt = came_from.remove(&tgt).unwrap().0;
-        path.push(tgt);
-    }
-    path.reverse();
+    let shortest_path_len = best.remove(&tgt).unwrap();
     println!(
         "found SP of ln {} after exploring {} nodes",
-        path.len(),
-        expanded
+        shortest_path_len, expanded
     );
-    path
+    Some(shortest_path_len)
 }
 
 #[cfg(test)]
