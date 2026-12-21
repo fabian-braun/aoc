@@ -91,10 +91,10 @@ fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
     best.insert(src, 0);
     let mut expanded = 0;
     while let Some((_, (node, g))) = frontier.pop() {
-        let node: State = node;
         expanded += 1;
         if tgt == node {
-            break;
+            println!("found SP of ln {} after exploring {} nodes", g, expanded);
+            return Some(g);
         }
         let mut neighs: Vec<State> = vec![];
 
@@ -123,8 +123,7 @@ fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
 
         for n in neighs {
             // check here if I found a cheaper path to the target...
-            let g_n_best_so_far =
-                best.entry(n).or_insert_with(|| usize::MAX);
+            let g_n_best_so_far = best.entry(n).or_insert_with(|| usize::MAX);
             let g_n = g + 1;
             if *g_n_best_so_far > g_n {
                 frontier.push((Reverse(g_n + h(&n, &tgt)), (n, g_n)));
@@ -132,15 +131,7 @@ fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
             }
         }
     }
-    if !best.contains_key(&tgt) {
-        return None;
-    }
-    let shortest_path_len = best.remove(&tgt).unwrap();
-    println!(
-        "found SP of ln {} after exploring {} nodes",
-        shortest_path_len, expanded
-    );
-    Some(shortest_path_len)
+    None
 }
 
 #[cfg(test)]
