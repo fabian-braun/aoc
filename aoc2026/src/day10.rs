@@ -1,4 +1,4 @@
-use itertools::Itertools;
+use itertools::{Either, Itertools};
 use ndarray::Array2;
 
 use crate::utils::{get_example, get_input};
@@ -6,7 +6,6 @@ use std::{
     cmp::Reverse,
     collections::{BinaryHeap, HashMap},
     time::Instant,
-    vec,
 };
 
 fn solve(input: String) -> anyhow::Result<String> {
@@ -20,60 +19,46 @@ fn solve(input: String) -> anyhow::Result<String> {
                 grid[(y, x)] = b;
             }
         }
-        let mut srcs = [(usize::MAX, usize::MAX); 12];
-        let mut tgts = [(usize::MAX, usize::MAX); 12];
-        let mut s_i = 0;
-        let mut t_i = 0;
-        for (i, c) in grid.indexed_iter() {
-            match *c {
-                '@' => {
-                    srcs[s_i] = i;
-                    s_i += 1;
-                }
-                'S' => {
-                    tgts[t_i] = i;
-                    t_i += 1;
-                }
-                _ => {}
-            }
-        }
+        let (srcs, tgts): (Vec<_>, Vec<_>) = grid
+            .indexed_iter()
+            .filter_map(|(i, c)| match *c {
+                '@' => Some(Either::Left(i)),
+                'S' => Some(Either::Right(i)),
+                _ => None,
+            })
+            .collect();
         for src in &srcs {
-            if src == &SENTINEL {
-                break;
-            }
             grid[*src] = '.';
         }
-        let mut new_srcs = [(usize::MAX, usize::MAX); 12];
-        let mut new_tgts = [(usize::MAX, usize::MAX); 12];
-        let mut i = 0;
-        for (src, tgt) in srcs
+        let (src, tgt): (Vec<_>, Vec<_>) = srcs
             .into_iter()
             .cartesian_product(tgts)
-            .filter(|(from, tgt)| from != &SENTINEL && tgt != &SENTINEL)
-        {
-            let mut srcs = EMPTY_STATE;
-            let mut tgts = EMPTY_STATE;
-            srcs[0] = src;
-            tgts[0] = tgt;
-            let sp = shortest_path(srcs, tgts, &grid);
-            if sp.is_some() {
-                new_srcs[i] = src;
-                new_tgts[i] = tgt;
-                i += 1;
-            }
-        }
+            .filter(|(src, tgt)| {
+                let srcs = state_from(&[*src]);
+                let tgts = state_from(&[*tgt]);
+                shortest_path(srcs, tgts, &grid).is_some()
+            })
+            .unzip();
+        let src = state_from(&src);
+        let tgt = state_from(&tgt);
 
-        if let Some(sp) = shortest_path(new_srcs, new_tgts, &grid) {
+        if let Some(sp) = shortest_path(src, tgt, &grid) {
             result *= sp;
         }
     }
 
-    Ok(format!("{:?}", result))
+    Ok(result.to_string())
 }
 
 type State = [(usize, usize); 12];
 const SENTINEL: (usize, usize) = (usize::MAX, usize::MAX);
 const EMPTY_STATE: State = [SENTINEL; 12];
+
+fn state_from(x: &[(usize, usize)]) -> State {
+    let mut s = EMPTY_STATE;
+    s[0..x.len()].copy_from_slice(x);
+    s
+}
 
 fn h(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
     from.iter()
@@ -91,39 +76,30 @@ fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
     best.insert(src, 0);
     let mut expanded = 0;
     while let Some((_, (node, g))) = frontier.pop() {
-        expanded += 1;
         if tgt == node {
             println!("found SP of ln {} after exploring {} nodes", g, expanded);
             return Some(g);
         }
-        let mut neighs: Vec<State> = vec![];
+        if best[&node] < g {
+            continue;
+        }
+        expanded += 1;
 
-        for dir in [
-            (-1_i64, 0_i64),
-            (1_i64, 0_i64),
-            (0_i64, -1_i64),
-            (0_i64, 1_i64),
-        ] {
+        for (dy, dx) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
             let mut n = node;
             for pos in n.iter_mut() {
                 if pos == &SENTINEL {
                     break;
                 }
-                let y = pos.0 as i64;
-                let x = pos.1 as i64;
-                let y_new = y + dir.0;
-                let x_new = x + dir.1;
-                let pos_new = (y_new as usize, x_new as usize);
+                let y_new = pos.0.strict_add_signed(dy);
+                let x_new = pos.1.strict_add_signed(dx);
+                let pos_new = (y_new, x_new);
                 if ['.', 'S'].contains(&grid[pos_new]) {
                     *pos = pos_new
                 }
             }
-            neighs.push(n);
-        }
 
-        for n in neighs {
-            // check here if I found a cheaper path to the target...
-            let g_n_best_so_far = best.entry(n).or_insert_with(|| usize::MAX);
+            let g_n_best_so_far = best.entry(n).or_insert(usize::MAX);
             let g_n = g + 1;
             if *g_n_best_so_far > g_n {
                 frontier.push((Reverse(g_n + h(&n, &tgt)), (n, g_n)));
