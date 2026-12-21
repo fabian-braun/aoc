@@ -80,25 +80,24 @@ const SENTINEL: (usize, usize) = (usize::MAX, usize::MAX);
 const EMPTY_STATE: State = [SENTINEL; 12];
 
 fn h(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
-    let total_abs_diff: usize = from
+    from
         .iter()
         .zip(targets.iter())
         .filter(|(from, tgt)| *from != &SENTINEL && *tgt != &SENTINEL)
         .map(|(from, tgt)| from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1))
         .max()
-        .unwrap();
-    total_abs_diff
+        .unwrap()
 }
 
 fn shortest_path(src: State, mut tgt: State, grid: &Array2<char>) -> Vec<State> {
-    let mut visited: HashMap<State, (State, usize)> = HashMap::new();
+    let mut came_from: HashMap<State, (State, usize)> = HashMap::new();
     let mut frontier: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
     frontier.push((Reverse(h(&src, &tgt)), (src, 0)));
-    visited.insert(src, (src, 0));
-    let mut cnt = 0;
+    came_from.insert(src, (src, 0));
+    let mut expanded = 0;
     while let Some((_, (node, g))) = frontier.pop() {
         let node: State = node;
-        cnt += 1;
+        expanded += 1;
         if tgt == node {
             break;
         }
@@ -129,27 +128,28 @@ fn shortest_path(src: State, mut tgt: State, grid: &Array2<char>) -> Vec<State> 
 
         for n in neighs {
             // check here if I found a cheaper path to the target...
-            let v = visited.entry(n).or_insert_with(|| (node, usize::MAX));
+            let (pred_best_so_far, g_n_best_so_far) = came_from.entry(n).or_insert_with(|| (node, usize::MAX));
             let g_n = g + 1;
-            if v.1 > g_n {
+            if *g_n_best_so_far > g_n {
                 frontier.push((Reverse(g_n + h(&n, &tgt)), (n, g_n)));
-                *v = (node, g_n);
+                *pred_best_so_far = n;
+                *g_n_best_so_far = g_n;
             }
         }
     }
-    if !visited.contains_key(&tgt) {
+    if !came_from.contains_key(&tgt) {
         return vec![];
     }
     let mut path = vec![tgt];
     while tgt != src {
-        tgt = visited.remove(&tgt).unwrap().0;
+        tgt = came_from.remove(&tgt).unwrap().0;
         path.push(tgt);
     }
     path.reverse();
     println!(
         "found SP of ln {} after exploring {} nodes",
         path.len(),
-        cnt
+        expanded
     );
     path
 }
