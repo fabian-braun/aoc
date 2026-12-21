@@ -8,18 +8,14 @@ fn solve(input: String) -> anyhow::Result<String> {
     let row_count = input.lines().count() + 4;
     let col_count = input.lines().next().unwrap().len() + 4;
     let mut grid: Array2<char> = Array2::from_elem((row_count, col_count), '#');
-    let mut y = 2;
     let mut unknown: HashMap<(usize, usize), Vec<char>> = HashMap::new();
-    for line in input.lines() {
-        let mut x = 2;
-        for b in line.chars() {
+    for (y, line) in (2..).zip(input.lines()) {
+        for (x, b) in (2..).zip(line.chars()) {
             grid[(y, x)] = b;
             if b == '.' {
                 unknown.insert((y, x), vec!['|', '-', 'F', '7', 'L', 'J']);
             }
-            x += 1;
         }
-        y += 1;
     }
     let connects_left = ['-', '7', 'J'];
     let connects_right = ['-', 'F', 'L'];

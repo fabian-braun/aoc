@@ -54,7 +54,7 @@ fn solve(input: String) -> anyhow::Result<String> {
                 .iter()
                 .copied()
                 .flat_map(|x| g[&x].iter().copied())
-                .filter(|x| !inserted.contains(&x))
+                .filter(|x| !inserted.contains(x))
                 .collect();
             let q: HashSet<u64> = &l_n & &bl_n2;
             if let Some(val) = q.into_iter().next() {
@@ -70,7 +70,7 @@ fn solve(input: String) -> anyhow::Result<String> {
             .iter()
             .copied()
             .flat_map(|x| g[&x].iter().copied())
-            .filter(|x| !inserted.contains(&x))
+            .filter(|x| !inserted.contains(x))
             .collect();
         let q: HashSet<u64> = &t_n & &tr_n2;
         if let Some(val) = q.into_iter().next() {

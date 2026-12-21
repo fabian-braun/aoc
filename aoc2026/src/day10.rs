@@ -15,14 +15,10 @@ fn solve(input: String) -> anyhow::Result<String> {
         let row_count = input.lines().count();
         let col_count = input.lines().map(|line| line.len()).max().unwrap();
         let mut grid: Array2<char> = Array2::from_elem((row_count, col_count), '#');
-        let mut y = 0;
-        for line in input.lines() {
-            let mut x = 0;
-            for b in line.chars() {
+        for (y, line) in input.lines().enumerate() {
+            for (x, b) in line.chars().enumerate() {
                 grid[(y, x)] = b;
-                x += 1;
             }
-            y += 1;
         }
         let mut srcs = [(usize::MAX, usize::MAX); 12];
         let mut tgts = [(usize::MAX, usize::MAX); 12];
@@ -52,7 +48,7 @@ fn solve(input: String) -> anyhow::Result<String> {
         let mut i = 0;
         for (src, tgt) in srcs
             .into_iter()
-            .cartesian_product(tgts.into_iter())
+            .cartesian_product(tgts)
             .filter(|(from, tgt)| from != &SENTINEL && tgt != &SENTINEL)
         {
             let mut srcs = EMPTY_STATE;
@@ -60,7 +56,7 @@ fn solve(input: String) -> anyhow::Result<String> {
             srcs[0] = src;
             tgts[0] = tgt;
             let sp = shortest_path(srcs, tgts, &grid);
-            if sp.len() > 0 {
+            if !sp.is_empty() {
                 new_srcs[i] = src;
                 new_tgts[i] = tgt;
                 i += 1;
@@ -69,7 +65,7 @@ fn solve(input: String) -> anyhow::Result<String> {
 
         let mut sum = 0;
         let sp = shortest_path(new_srcs, new_tgts, &grid);
-        if sp.len() > 0 {
+        if !sp.is_empty() {
             sum = sp.len() - 1;
         }
         println!("sum: {}", sum);
@@ -83,7 +79,7 @@ type State = [(usize, usize); 12];
 const SENTINEL: (usize, usize) = (usize::MAX, usize::MAX);
 const EMPTY_STATE: State = [SENTINEL; 12];
 
-fn estimate(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
+fn h(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
     let total_abs_diff: usize = from
         .iter()
         .zip(targets.iter())
@@ -94,16 +90,16 @@ fn estimate(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
     total_abs_diff
 }
 
-fn shortest_path(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State> {
+fn shortest_path(src: State, mut tgt: State, grid: &Array2<char>) -> Vec<State> {
     let mut visited: HashMap<State, (State, usize)> = HashMap::new();
-    let mut next: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
-    next.push((Reverse(estimate(&srcs, &tgts)), (srcs.clone(), 0)));
-    visited.insert(srcs, (srcs, 0));
+    let mut frontier: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
+    frontier.push((Reverse(h(&src, &tgt)), (src, 0)));
+    visited.insert(src, (src, 0));
     let mut cnt = 0;
-    while let Some((_, (node, c))) = next.pop() {
-        let node: State = node.clone();
+    while let Some((_, (node, g))) = frontier.pop() {
+        let node: State = node;
         cnt += 1;
-        if tgts == node {
+        if tgt == node {
             break;
         }
         let mut neighs: Vec<State> = vec![];
@@ -114,10 +110,9 @@ fn shortest_path(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State
             (0_i64, -1_i64),
             (0_i64, 1_i64),
         ] {
-            let mut n = node.clone();
-            for i in 0..node.len() {
-                let pos = n[i];
-                if pos == SENTINEL {
+            let mut n = node;
+            for pos in n.iter_mut() {
+                if pos == &SENTINEL {
                     break;
                 }
                 let y = pos.0 as i64;
@@ -125,33 +120,30 @@ fn shortest_path(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State
                 let y_new = y + dir.0;
                 let x_new = x + dir.1;
                 let pos_new = (y_new as usize, x_new as usize);
-                n[i] = if ['.', 'S'].contains(&grid[pos_new]) {
-                    pos_new
-                } else {
-                    pos
-                };
+                if ['.', 'S'].contains(&grid[pos_new]) {
+                    *pos = pos_new
+                }
             }
             neighs.push(n);
         }
 
         for n in neighs {
             // check here if I found a cheaper path to the target...
-            let v = visited
-                .entry(n.clone())
-                .or_insert_with(|| (node.clone(), usize::MAX));
-            if v.1 > c + 1 {
-                next.push((Reverse(c + estimate(&n, &tgts)), (n.clone(), c + 1)));
-                *v = (node.clone(), c + 1);
+            let v = visited.entry(n).or_insert_with(|| (node, usize::MAX));
+            let g_n = g + 1;
+            if v.1 > g_n {
+                frontier.push((Reverse(g_n + h(&n, &tgt)), (n, g_n)));
+                *v = (node, g_n);
             }
         }
     }
-    if !visited.contains_key(&tgts) {
+    if !visited.contains_key(&tgt) {
         return vec![];
     }
-    let mut path = vec![tgts.clone()];
-    while tgts != srcs {
-        tgts = visited.remove(&tgts).unwrap().0;
-        path.push(tgts.clone());
+    let mut path = vec![tgt];
+    while tgt != src {
+        tgt = visited.remove(&tgt).unwrap().0;
+        path.push(tgt);
     }
     path.reverse();
     println!(

@@ -75,21 +75,15 @@ fn solve(input: String) -> anyhow::Result<String> {
                         .map(|x| known.get(x).cloned())
                         .collect_tuple()
                         .unwrap();
-                    if lo.is_none() {
-                        let mi = mi.unwrap();
-                        let hi = hi.unwrap();
+                    if let Some(mi) = mi && let Some(hi) = hi {
                         let lo = (mi.0 - (hi.0 - mi.0), mi.1 - (hi.1 - mi.1));
                         known.insert(triple[0].clone(), lo);
                         curr_discovered.insert(triple[0].clone(), lo);
-                    } else if mi.is_none() {
-                        let lo = lo.unwrap();
-                        let hi = hi.unwrap();
+                    } else if let Some(lo) = lo && let Some(hi) = hi {
                         let mi = (hi.0.midpoint(lo.0), hi.1.midpoint(lo.1));
                         known.insert(triple[1].clone(), mi);
                         curr_discovered.insert(triple[1].clone(), mi);
-                    } else if hi.is_none() {
-                        let lo = lo.unwrap();
-                        let mi = mi.unwrap();
+                    } else if let Some(lo) = lo && let Some(mi) = mi {
                         let hi = (mi.0 + (mi.0 - lo.0), mi.1 + (mi.1 - lo.1));
                         known.insert(triple[2].clone(), hi);
                         curr_discovered.insert(triple[2].clone(), hi);
