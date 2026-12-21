@@ -24,34 +24,51 @@ fn solve(input: String) -> anyhow::Result<String> {
             }
             y += 1;
         }
-        let mut srcs: Vec<(usize, usize)> = vec![];
-        let mut tgts: Vec<(usize, usize)> = vec![];
+        let mut srcs = [(usize::MAX, usize::MAX); 12];
+        let mut tgts = [(usize::MAX, usize::MAX); 12];
+        let mut s_i = 0;
+        let mut t_i = 0;
         for (i, c) in grid.indexed_iter() {
             match *c {
                 '@' => {
-                    srcs.push(i);
+                    srcs[s_i] = i;
+                    s_i += 1;
                 }
                 'S' => {
-                    tgts.push(i);
+                    tgts[t_i] = i;
+                    t_i += 1;
                 }
                 _ => {}
             }
         }
         for src in &srcs {
+            if src == &SENTINEL {
+                break;
+            }
             grid[*src] = '.';
         }
-        let mut new_srcs = vec![];
-        let mut new_tgts = vec![];
-        for (src, tgt) in srcs.into_iter().cartesian_product(tgts.into_iter()) {
-            let sp = shortest_path(src, tgt, &grid);
+        let mut new_srcs = [(usize::MAX, usize::MAX); 12];
+        let mut new_tgts = [(usize::MAX, usize::MAX); 12];
+        let mut i = 0;
+        for (src, tgt) in srcs
+            .into_iter()
+            .cartesian_product(tgts.into_iter())
+            .filter(|(from, tgt)| from != &SENTINEL && tgt != &SENTINEL)
+        {
+            let mut srcs = EMPTY_STATE;
+            let mut tgts = EMPTY_STATE;
+            srcs[0] = src;
+            tgts[0] = tgt;
+            let sp = shortest_path(srcs, tgts, &grid);
             if sp.len() > 0 {
-                new_srcs.push(src);
-                new_tgts.push(tgt);
+                new_srcs[i] = src;
+                new_tgts[i] = tgt;
+                i += 1;
             }
         }
 
         let mut sum = 0;
-        let sp = shortest_path_n(new_srcs, new_tgts, &grid);
+        let sp = shortest_path(new_srcs, new_tgts, &grid);
         if sp.len() > 0 {
             sum = sp.len() - 1;
         }
@@ -62,76 +79,26 @@ fn solve(input: String) -> anyhow::Result<String> {
     Ok(format!("{:?}", result))
 }
 
-fn neigh(i: (usize, usize)) -> [(usize, usize); 4] {
-    [
-        (i.0 - 1, i.1),
-        (i.0 + 1, i.1),
-        (i.0, i.1 - 1),
-        (i.0, i.1 + 1),
-    ]
-}
-
-fn shortest_path(
-    from: (usize, usize),
-    mut tgt: (usize, usize),
-    grid: &Array2<char>,
-) -> Vec<(usize, usize)> {
-    let mut visited: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
-    let mut next: BinaryHeap<Reverse<(usize, (usize, usize))>> = BinaryHeap::new();
-    next.push(Reverse((
-        from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1),
-        from,
-    )));
-    visited.insert(from, from);
-    let mut cnt = 0;
-    while let Some(Reverse((_, node))) = next.pop() {
-        cnt += 1;
-        if tgt == node {
-            break;
-        }
-        for n in neigh(node) {
-            if ['.', 'S', '@'].contains(&grid[n]) {
-                if !visited.contains_key(&n) {
-                    next.push(Reverse((n.0.abs_diff(tgt.0) + n.1.abs_diff(tgt.1), n)));
-                    visited.insert(n, node);
-                }
-            }
-        }
-    }
-    if !visited.contains_key(&tgt) {
-        return vec![];
-    }
-    let mut path = vec![tgt];
-    while tgt != from {
-        tgt = visited[&tgt];
-        path.push(tgt);
-    }
-    path.reverse();
-    println!(
-        "found SP of ln {} after exploring {} nodes",
-        path.len(),
-        cnt
-    );
-    path
-}
-
-type State = Vec<(usize, usize)>;
+type State = [(usize, usize); 12];
+const SENTINEL: (usize, usize) = (usize::MAX, usize::MAX);
+const EMPTY_STATE: State = [SENTINEL; 12];
 
 fn estimate(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
     let total_abs_diff: usize = from
         .iter()
         .zip(targets.iter())
+        .filter(|(from, tgt)| *from != &SENTINEL && *tgt != &SENTINEL)
         .map(|(from, tgt)| from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1))
         .max()
         .unwrap();
     total_abs_diff
 }
 
-fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State> {
+fn shortest_path(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State> {
     let mut visited: HashMap<State, (State, usize)> = HashMap::new();
     let mut next: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
     next.push((Reverse(estimate(&srcs, &tgts)), (srcs.clone(), 0)));
-    visited.insert(srcs.clone(), (srcs.clone(), 0));
+    visited.insert(srcs, (srcs, 0));
     let mut cnt = 0;
     while let Some((_, (node, c))) = next.pop() {
         let node: State = node.clone();
@@ -150,6 +117,9 @@ fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<Sta
             let mut n = node.clone();
             for i in 0..node.len() {
                 let pos = n[i];
+                if pos == SENTINEL {
+                    break;
+                }
                 let y = pos.0 as i64;
                 let x = pos.1 as i64;
                 let y_new = y + dir.0;
