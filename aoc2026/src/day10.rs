@@ -37,6 +37,9 @@ fn solve(input: String) -> anyhow::Result<String> {
                 _ => {}
             }
         }
+        for src in &srcs {
+            grid[*src] = '.';
+        }
         let mut new_srcs = vec![];
         let mut new_tgts = vec![];
         for (src, tgt) in srcs.into_iter().cartesian_product(tgts.into_iter()) {
@@ -114,22 +117,23 @@ fn shortest_path(
 
 type State = Vec<(usize, usize)>;
 
-fn cost(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
+fn estimate(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
     let total_abs_diff: usize = from
         .iter()
         .zip(targets.iter())
         .map(|(from, tgt)| from.0.abs_diff(tgt.0) + from.1.abs_diff(tgt.1))
-        .sum();
-    usize::MAX - total_abs_diff
+        .max()
+        .unwrap();
+    total_abs_diff
 }
 
 fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<State> {
-    let mut visited: HashMap<State, State> = HashMap::new();
-    let mut next: BinaryHeap<(usize, State)> = BinaryHeap::new();
-    next.push((cost(&srcs, &tgts), srcs.clone()));
-    visited.insert(srcs.clone(), srcs.clone());
+    let mut visited: HashMap<State, (State, usize)> = HashMap::new();
+    let mut next: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
+    next.push((Reverse(estimate(&srcs, &tgts)), (srcs.clone(), 0)));
+    visited.insert(srcs.clone(), (srcs.clone(), 0));
     let mut cnt = 0;
-    while let Some((_, node)) = next.pop() {
+    while let Some((_, (node, c))) = next.pop() {
         let node: State = node.clone();
         cnt += 1;
         if tgts == node {
@@ -151,7 +155,7 @@ fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<Sta
                 let y_new = y + dir.0;
                 let x_new = x + dir.1;
                 let pos_new = (y_new as usize, x_new as usize);
-                n[i] = if ['.', 'S', '@'].contains(&grid[pos_new]) && !['@'].contains(&grid[pos]) {
+                n[i] = if ['.', 'S'].contains(&grid[pos_new]) {
                     pos_new
                 } else {
                     pos
@@ -161,9 +165,13 @@ fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<Sta
         }
 
         for n in neighs {
-            if !visited.contains_key(&n) {
-                next.push((cost(&n, &tgts), n.clone()));
-                visited.insert(n, node.clone());
+            // check here if I found a cheaper path to the target...
+            let v = visited
+                .entry(n.clone())
+                .or_insert_with(|| (node.clone(), usize::MAX));
+            if v.1 > c + 1 {
+                next.push((Reverse(c + estimate(&n, &tgts)), (n.clone(), c + 1)));
+                *v = (node.clone(), c + 1);
             }
         }
     }
@@ -172,7 +180,7 @@ fn shortest_path_n(srcs: State, mut tgts: State, grid: &Array2<char>) -> Vec<Sta
     }
     let mut path = vec![tgts.clone()];
     while tgts != srcs {
-        tgts = visited.remove(&tgts).unwrap();
+        tgts = visited.remove(&tgts).unwrap().0;
         path.push(tgts.clone());
     }
     path.reverse();
@@ -194,8 +202,9 @@ mod tests {
             input: &'static str,
             expected: &'static str,
         }
-        let tests = [TestCase {
-            input: "
+        let tests = [
+            TestCase {
+                input: "
 ###################
 #@#...#@....#@....#
 #.#.#.#.###.#.#####
@@ -204,8 +213,35 @@ mod tests {
 #....S#...#S#...#S#
 ###################
 ",
-            expected: "28",
-        }];
+                expected: "21",
+            },
+            TestCase {
+                input: "
+#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+",
+                expected: "16",
+            },
+            TestCase {
+                input: "
+#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################
+",
+                expected: "34",
+            },
+        ];
         for test in tests {
             println!("running {}", test.input);
             let actual = solve(test.input.to_string()).unwrap();
