@@ -71,11 +71,11 @@ fn h(from: &[(usize, usize)], targets: &[(usize, usize)]) -> usize {
 
 fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
     let mut best: HashMap<State, usize> = HashMap::new();
-    let mut frontier: BinaryHeap<(Reverse<usize>, (State, usize))> = BinaryHeap::new();
-    frontier.push((Reverse(h(&src, &tgt)), (src, 0)));
+    let mut frontier: BinaryHeap<(Reverse<usize>, (usize, State))> = BinaryHeap::new();
+    frontier.push((Reverse(h(&src, &tgt)), (0, src)));
     best.insert(src, 0);
     let mut expanded = 0;
-    while let Some((_, (node, g))) = frontier.pop() {
+    while let Some((_, (g, node))) = frontier.pop() {
         if tgt == node {
             println!("found SP of ln {} after exploring {} nodes", g, expanded);
             return Some(g);
@@ -102,7 +102,7 @@ fn shortest_path(src: State, tgt: State, grid: &Array2<char>) -> Option<usize> {
             let g_n_best_so_far = best.entry(n).or_insert(usize::MAX);
             let g_n = g + 1;
             if *g_n_best_so_far > g_n {
-                frontier.push((Reverse(g_n + h(&n, &tgt)), (n, g_n)));
+                frontier.push((Reverse(g_n + h(&n, &tgt)), (g_n, n)));
                 *g_n_best_so_far = g_n;
             }
         }
